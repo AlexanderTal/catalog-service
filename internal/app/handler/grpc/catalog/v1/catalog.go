@@ -3,12 +3,13 @@ package ghcatalogv1
 import (
 	"context"
 
+	"github.com/gofrs/uuid"
+
 	"github.com/AlexanderTal/catalog-service/internal/app/entity"
 	"github.com/AlexanderTal/catalog-service/internal/app/mapper"
 	mcatv1 "github.com/AlexanderTal/catalog-service/internal/app/mapper/catalog/v1"
 	"github.com/AlexanderTal/catalog-service/internal/app/service"
 	catalogv1 "github.com/AlexanderTal/catalog-service/internal/pkg/grpc/gen/catalog/v1"
-	"github.com/gofrs/uuid"
 )
 
 type handler struct {
