@@ -89,6 +89,10 @@ ci: ## Запустить все CI проверки
 # =============================================================================
 # Кодогенерация
 # =============================================================================
+.PHONY: generate-proto
+generate-proto: ## Сгенерировать Go-код из .proto (buf)
+	buf generate
+
 .PHONY: generate-mocks
 generate-mocks: ## Сгенерировать моки (mockery)
 	go run github.com/vektra/mockery/v2@latest
