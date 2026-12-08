@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog/log"
 
 	"github.com/AlexanderTal/catalog-service/internal/app/config/section"
@@ -41,6 +42,9 @@ func NewHTTP(
 
 	r.HandleFunc("/health", hHealth.LastCheck).Methods(http.MethodGet)
 	log.Info().Strs("methods", []string{http.MethodGet}).Str("path", "/health").Msg("Route registered")
+
+	r.Handle("/metrics", promhttp.Handler()).Methods(http.MethodGet)
+	log.Info().Strs("methods", []string{http.MethodGet}).Str("path", "/metrics").Msg("Route registered")
 
 	r.HandleFunc("/v1/category/create", hCategory.Create).Methods(http.MethodPost)
 	log.Info().Strs("methods", []string{http.MethodPost}).Str("path", "/v1/category/create").Msg("Route registered")
