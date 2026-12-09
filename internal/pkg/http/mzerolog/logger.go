@@ -36,8 +36,6 @@ func (m *middleware) Callback(next http.Handler) http.Handler {
 			return
 		}
 
-		// strings.Builder — эффективная сборка строки без промежуточных аллокаций.
-		// Grow(48 + ...) резервирует память заранее: ~48 байт на метод + хвост сообщения.
 		var mb strings.Builder
 		mb.Grow(48 + len(r.RequestURI))
 		mb.WriteString(r.Method)
@@ -46,11 +44,9 @@ func (m *middleware) Callback(next http.Handler) http.Handler {
 
 		var ev *zerolog.Event
 		if err == nil {
-			// Успешный запрос
 			mb.WriteString(tailSuccess)
 			ev = m.log.Debug()
 		} else {
-			// Ошибка
 			mb.WriteString(tailFail)
 			ev = m.log.Error()
 		}
@@ -59,6 +55,11 @@ func (m *middleware) Callback(next http.Handler) http.Handler {
 		ev.Ctx(r.Context())
 		ev.Str("exec_time", execTime.String())
 		ev.Str("client_ip", r.RemoteAddr)
+
+		if status := httph.ErrorGetStatusCode(r); status > 0 {
+			ev.Int("http_status_code", status)
+		}
+
 		ev.Msg(mb.String())
 	})
 }

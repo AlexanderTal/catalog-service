@@ -10,6 +10,8 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"github.com/AlexanderTal/catalog-service/internal/app/config/section"
+	"github.com/AlexanderTal/catalog-service/internal/app/constant"
+	msentry "github.com/AlexanderTal/catalog-service/internal/app/monitor/sentry"
 )
 
 type Config struct {
@@ -21,10 +23,6 @@ type Config struct {
 var Root Config
 
 func Load(args LoadArgs) {
-	// Этап 1: Предварительный логгер с Debug уровнем
-
-	// Переименование стандартных полей zerolog:
-	// "time" -> "timestamp", "message" -> "msg"
 	zerolog.TimestampFieldName = "timestamp"
 	zerolog.MessageFieldName = "msg"
 	zerolog.TimeFieldFormat = time.RFC3339
@@ -33,12 +31,9 @@ func Load(args LoadArgs) {
 		args.Output = zerolog.ConsoleWriter{Out: args.Output}
 	}
 
-	// log.Logger — глобальная переменная пакета zerolog/log.
 	log.Logger = createLogger(zerolog.DebugLevel, args.Output)
-
 	log.Debug().Msg("Logger initialized with Debug level")
 
-	// Загрузка конфигурации
 	if err := godotenv.Load(); err != nil {
 		log.Warn().Err(err).Msg("No .env file found")
 	}
@@ -47,15 +42,23 @@ func Load(args LoadArgs) {
 		log.Fatal().Err(err).Msg("Failed to load config")
 	}
 
-	// Этап 2: Переинициализация с уровнем из конфига
 	level, err := zerolog.ParseLevel(Root.Monitor.LogLevel)
 	if err != nil {
-		// Если в конфиге опечатка, ставим Info по умолчанию и ругаемся в лог
 		level = zerolog.InfoLevel
 		log.Warn().Err(err).Str("log_level", Root.Monitor.LogLevel).Msg("Invalid log level, defaulting to info")
 	}
 
-	log.Logger = createLogger(level, args.Output)
+	output := args.Output
+	w, ok := msentry.Init(Root.Monitor.Sentry, msentry.Options{
+		ServiceName: constant.AppName,
+		Environment: Root.Monitor.Environment,
+		Release:     constant.Version,
+	})
+	if ok {
+		output = zerolog.MultiLevelWriter(args.Output, w)
+	}
+
+	log.Logger = createLogger(level, output)
 	log.Info().Str("log_level", level.String()).Msg("Logger re-initialized with config level")
 }
 
