@@ -3,6 +3,8 @@ package httph
 import (
 	"context"
 	"net/http"
+
+	"go.opentelemetry.io/otel/trace"
 )
 
 type contextKeyError struct{}
@@ -17,9 +19,12 @@ func errorPrepare(ctx context.Context) context.Context {
 }
 
 func errorApply(ctx context.Context, err error) {
-	// Достаем указатель из контекста и проверяем, что он там есть
 	if v, ok := ctx.Value(contextKeyError{}).(*contextValueError); ok && v != nil {
 		v.err = err
+	}
+
+	if err != nil {
+		trace.SpanFromContext(ctx).RecordError(err)
 	}
 }
 
@@ -43,7 +48,6 @@ func errorGetStatusCode(ctx context.Context) int {
 	return 0
 }
 
-// Публичные обёртки (из подсказки к заданию)
 type Middleware = func(http.Handler) http.Handler
 
 func ErrorPrepare(r *http.Request) *http.Request {
