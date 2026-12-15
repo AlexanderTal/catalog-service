@@ -12,6 +12,7 @@ import (
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect/pgdialect"
 	"github.com/uptrace/bun/driver/pgdriver"
+	"github.com/uptrace/bun/extra/bunotel"
 	"github.com/uptrace/bun/migrate"
 
 	"github.com/AlexanderTal/catalog-service/internal/app/config/section"
@@ -57,6 +58,11 @@ func NewClient(ctx context.Context, cfg section.RepositoryPostgres) (*Client, er
 
 	bunDB := bun.NewDB(sqlDB, pgdialect.New(), bun.WithDiscardUnknownColumns())
 
+	bunDB.AddQueryHook(bunotel.NewQueryHook(
+		bunotel.WithDBName(cfg.Name),
+		bunotel.WithFormattedQueries(true),
+	))
+
 	pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 
@@ -65,7 +71,7 @@ func NewClient(ctx context.Context, cfg section.RepositoryPostgres) (*Client, er
 	}
 
 	return &Client{
-		_bunDB:   newTxInjector(bunDB),
+		_bunDB:   newTxInjector(bunDB, sqlDB),
 		rawBunDB: bunDB,
 		cfg:      cfg,
 	}, nil
@@ -145,7 +151,7 @@ func (c *Client) InsideTx(ctx context.Context, fn func(ctx context.Context) erro
 
 	txCtx := setTxToContext(ctx, tx)
 	if err := fn(txCtx); err != nil {
-		return err // defer сделает Rollback
+		return err
 	}
 
 	done = true
