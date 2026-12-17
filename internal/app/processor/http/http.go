@@ -49,6 +49,8 @@ func NewHTTP(
 	r.Handle("/metrics", promhttp.Handler()).Methods(http.MethodGet)
 	log.Info().Strs("methods", []string{http.MethodGet}).Str("path", "/metrics").Msg("Route registered")
 
+	vGenericRegPprof(r)
+
 	r.HandleFunc("/v1/category/create", hCategory.Create).Methods(http.MethodPost)
 	log.Info().Strs("methods", []string{http.MethodPost}).Str("path", "/v1/category/create").Msg("Route registered")
 
